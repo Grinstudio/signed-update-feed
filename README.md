@@ -6,6 +6,17 @@ and nothing is downloaded until the signature verifies.
 
 C#, .NET 10.
 
+## In plain words
+
+Many desktop programs update themselves: they ask a server for the new version and install it. If someone
+breaks into that server, they can hand malware to every user. Here each release list carries a signature
+made on a computer that the server cannot reach. The program checks it first and refuses a list or
+a package that was changed, even if the server itself is under someone else's control. What it does not
+stop is listed under [Limits](#limits).
+
+Useful for small teams that ship a Windows program from ordinary web hosting and cannot assume that the
+hosting will never be broken into.
+
 ## The problem
 
 Velopack reads a feed, `releases.win.json`, with the name, size and SHA-256 of every package, and checks
@@ -45,6 +56,19 @@ var update = await manager.CheckForUpdatesAsync(); // throws UpdateRefusedExcept
 
 The release script signs the feed with `UpdateFeedSignature.Sign`, on a computer that the server cannot
 reach.
+
+## Why it is built this way
+
+- **One signature covers everything.** Velopack already checks each package against the SHA-256 in the feed.
+  Signing the feed therefore protects every package too, with no need to sign or re-read large files.
+- **The exact bytes are signed, not the JSON.** The same JSON can be written in many ways, and deciding which
+  form counts is a known source of holes. Bytes are either the same or not.
+- **It fits into what exists.** The library is one implementation of Velopack's own `IUpdateSource`. The
+  updater, the installer and the hosting stay as they are; the server only gets one more small file.
+- **Doubt means no.** A missing key, a missing signature, an unknown key and a damaged file all end the same
+  way: nothing is downloaded. The exception names the reason, so support can tell them apart.
+
+The price: a release needs one more step, and the private key has to be kept safe.
 
 ## Tests
 
